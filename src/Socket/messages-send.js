@@ -2056,7 +2056,7 @@ const makeMessagesSocket = config => {
 				dimLevel = 0,
 				reset = false,
 				useCachedGroupMetadata,
-				only = []
+				only = {},
 			} = options;
 			const hasImage = image !== undefined && image !== null;
 			const selectedColor = color ?? palette;
@@ -2125,7 +2125,7 @@ const makeMessagesSocket = config => {
 			await relayMessage(jid, fullMsg.message, {
 				messageId: fullMsg.key.id,
 				useCachedGroupMetadata,
-				only,
+				...(only.type && { only }),
 			});
 			await emitOwnMessage(fullMsg);
 			return fullMsg;
