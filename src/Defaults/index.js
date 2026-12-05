@@ -53,7 +53,6 @@ export const DEFAULT_CONNECTION_CONFIG = {
 	keepAliveIntervalMs: 30000,
 	keepAliveMissThreshold: 2,
 	maxPendingQueries: 1024,
-	accountUseWhatsApp: 'MESSENGER',
 	logger: logger.child({ class: 'wails' }),
 	emitErrorsToConsole: true,
 	emitOwnEvents: true,
