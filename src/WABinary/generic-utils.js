@@ -1,0 +1,149 @@
+import Boom from '@hapi/boom';
+import * as WAProto from '../../WAProto/index.js';
+export { getBinaryNodeMessages, reduceBinaryNodeToDictionary, assertNodeErrorFree, getBinaryNodeChildUInt, getBinaryNodeChildString, getBinaryNodeChildBuffer, getAllBinaryNodeChildren, getBinaryNodeChild, getBinaryNodeChildren, binaryNodeToString, getBinaryFilteredButtons, getBinaryFilteredBizBot };
+
+const indexCache = new WeakMap();
+const getBinaryNodeChildren = (node, childTag) => {
+	if (!node || !Array.isArray(node.content)) return [];
+	let index = indexCache.get(node);
+
+	if (!index) {
+		index = new Map();
+		for (const child of node.content) {
+			let arr = index.get(child.tag);
+			if (!arr) index.set(child.tag, (arr = []));
+			arr.push(child);
+		}
+		indexCache.set(node, index);
+	}
+
+	return index.get(childTag) || [];
+};
+
+const getBinaryNodeChild = (node, childTag) => {
+	return (0, getBinaryNodeChildren)(node, childTag)[0];
+};
+
+const getAllBinaryNodeChildren = ({ content }) => {
+	if (Array.isArray(content)) {
+		return content;
+	}
+	return [];
+};
+
+const getBinaryNodeChildBuffer = (node, childTag) => {
+	const child = (0, getBinaryNodeChild)(node, childTag)?.content;
+	if (Buffer.isBuffer(child) || child instanceof Uint8Array) {
+		return child;
+	}
+};
+
+const getBinaryNodeChildString = (node, childTag) => {
+	const child = (0, getBinaryNodeChild)(node, childTag)?.content;
+	if (Buffer.isBuffer(child) || child instanceof Uint8Array) {
+		return Buffer.from(child).toString('utf8');
+	} else if (typeof child === 'string') {
+		return child;
+	}
+};
+
+const getBinaryNodeChildUInt = (node, childTag, length) => {
+	const buff = (0, getBinaryNodeChildBuffer)(node, childTag);
+
+	if (buff && buff.length >= length) {
+		return bufferToUInt(buff, length);
+	}
+};
+
+const assertNodeErrorFree = node => {
+	const errNode = (0, getBinaryNodeChild)(node, 'error');
+	if (errNode) {
+		const rawCode = errNode.attrs?.code;
+		const code = Number(rawCode);
+		const serverCode = Number.isSafeInteger(code) && code > 0 ? code : undefined;
+		const statusCode = serverCode >= 400 && serverCode <= 599 ? serverCode : 502;
+		const error = new Boom.Boom(errNode.attrs?.text || 'Unknown server protocol error', {
+			statusCode,
+			data: serverCode ?? rawCode ?? null
+		});
+		error.serverCode = serverCode;
+		error.remoteProtocolError = true;
+		error.responseNode = {
+			tag: node?.tag,
+			attrs: Object.fromEntries(['id', 'type', 'xmlns', 'to', 'from'].filter(key => node?.attrs?.[key] !== undefined).map(key => [key, node.attrs[key]]))
+		};
+		throw error;
+	}
+};
+
+const reduceBinaryNodeToDictionary = (node, tag) => {
+	const nodes = (0, getBinaryNodeChildren)(node, tag);
+	const dict = nodes.reduce((dict, { attrs }) => {
+		if (typeof attrs.name === 'string') {
+			dict[attrs.name] = attrs.value || attrs.config_value;
+		} else {
+			dict[attrs.config_code] = attrs.value || attrs.config_value;
+		}
+		return dict;
+	}, {});
+	return dict;
+};
+
+const getBinaryNodeMessages = ({ content }) => {
+	const msgs = [];
+	if (Array.isArray(content)) {
+		for (const item of content) {
+			if (item.tag === 'message') {
+				msgs.push(WAProto.proto.WebMessageInfo.decode(item.content).toJSON());
+			}
+		}
+	}
+	return msgs;
+};
+
+const getBinaryFilteredButtons = nodeContent => {
+	if (!Array.isArray(nodeContent)) return false;
+
+	return nodeContent.some(
+		a =>
+			['native_flow'].includes(a?.content?.[0]?.content?.[0]?.tag) ||
+			['interactive', 'buttons', 'list'].includes(a?.content?.[0]?.tag) ||
+			['hsm', 'biz'].includes(a?.tag)
+	);
+};
+
+const getBinaryFilteredBizBot = nodeContent => {
+	if (!Array.isArray(nodeContent)) return false;
+
+	return nodeContent.some(b => ['bot'].includes(b?.tag) && b?.attrs?.biz_bot === '1');
+};
+
+function bufferToUInt(e, t) {
+	let a = 0;
+	for (let i = 0; i < t; i++) {
+		a = 256 * a + e[i];
+	}
+	return a;
+}
+const tabs = n => '\t'.repeat(n);
+function binaryNodeToString(node, i = 0) {
+	if (!node) {
+		return node;
+	}
+	if (typeof node === 'string') {
+		return tabs(i) + node;
+	}
+	if (node instanceof Uint8Array) {
+		return tabs(i) + Buffer.from(node).toString('hex');
+	}
+	if (Array.isArray(node)) {
+		return node.map(x => tabs(i + 1) + binaryNodeToString(x, i + 1)).join('\n');
+	}
+	const children = binaryNodeToString(node.content, i + 1);
+	const tag = `<${node.tag} ${Object.entries(node.attrs || {})
+		.filter(([, v]) => v !== undefined)
+		.map(([k, v]) => `${k}='${v}'`)
+		.join(' ')}`;
+	const content = children ? `>\n${children}\n${tabs(i)}</${node.tag}>` : '/>';
+	return tag + content;
+}
