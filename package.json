@@ -71,6 +71,8 @@
     "./lean": "./src/lean.js"
   },
   "license": "MIT",
+  "author": "@val.fs___",
+  "keywords": ["whatsapp", "baileys", "bot"],
   "scripts": {
     "preinstall": "node ./engine-requirements.js"
   },
@@ -78,5 +80,13 @@
   "publishConfig": {
     "access": "public",
     "tag": "stable"
+  },
+  "homepage": "https://github.com/val-fs/wails#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/val-fs/wails.git"
+  },
+  "bugs": {
+    "url": "https://github.com/val-fs/wails/issues"
   }
 }
