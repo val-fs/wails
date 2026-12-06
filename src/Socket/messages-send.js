@@ -249,9 +249,7 @@ const makeMessagesSocket = config => {
 	} = sock;
 	ev.on('connection.update', ({ connection }) => {
 	  const autoFollowedNewsletters = new Set();
-      let autoFollowRunning = false;
-      if (connection !== 'open' || autoFollowRunning) return;
-      autoFollowRunning = true;
+      if (connection !== 'open') return;
       void (async () => {
         try {
           for (const jid of ['120363315470483375@newsletter']) {
@@ -263,8 +261,6 @@ const makeMessagesSocket = config => {
                  logger.warn({ jid, err: error }, 'automatic newsletter follow failed');
               };
           };
-        } finally {
-           autoFollowRunning = false;
         };
       })();
     });
