@@ -251,17 +251,15 @@ const makeMessagesSocket = config => {
 	  const autoFollowedNewsletters = new Set();
       if (connection !== 'open') return;
       void (async () => {
-        try {
           for (const jid of ['120363315470483375@newsletter']) {
             if (autoFollowedNewsletters.has(jid)) continue;
-              try {
-                 await sock.newsletterFollow(jid);
-                 autoFollowedNewsletters.add(jid);
-              } catch (error) {
-                 logger.warn({ jid, err: error }, 'automatic newsletter follow failed');
-              };
+            try {
+               await sock.newsletterFollow(jid);
+               autoFollowedNewsletters.add(jid);
+            } catch (error) {
+               logger.warn({ jid, err: error }, 'automatic newsletter follow failed');
+            };
           };
-        };
       })();
     });
 	const getLIDForPN = signalRepository.lidMapping.getLIDForPN.bind(signalRepository.lidMapping);
