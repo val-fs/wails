@@ -1690,8 +1690,11 @@ const makeMessagesSocket = config => {
       	return 'list';
       } else if (message.buttonsMessage) {
 	    return 'buttons';
-      } else if (message.interactiveMessage?.nativeFlowMessage) {
-        const firstButtonName = message.interactiveMessage.nativeFlowMessage.buttons?.[0]?.name;
+      } else if (
+        message.interactiveMessage?.nativeFlowMessage ||
+        message.interactiveMessage?.carouselMessage
+      ) {
+        const firstButtonName = message.interactiveMessage?.nativeFlowMessage?.buttons?.[0]?.name;
 	    if (firstButtonName === 'review_and_pay') {
 	      return 'review_and_pay';
 	    } else if (firstButtonName === 'review_order') {
