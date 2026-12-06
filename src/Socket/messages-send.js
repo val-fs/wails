@@ -1718,7 +1718,7 @@ const makeMessagesSocket = config => {
     };
 
     const getButtonArgs = message => {
-      const nativeFlow = message.interactiveMessage?.nativeFlowMessage;
+      const nativeFlow = message.interactiveMessage?.carouselMessage ?? message.interactiveMessage?.nativeFlowMessage;
 	  const firstButtonName = nativeFlow?.buttons?.[0]?.name;
       const nativeFlowSpecials = ['mpm', 'cta_catalog', 'send_location', 'call_permission_request', 'wa_payment_transaction_details', 'automated_greeting_message_view_catalog'];
 	  if (nativeFlow && (firstButtonName === 'review_and_pay' || firstButtonName === 'payment_info')) {
